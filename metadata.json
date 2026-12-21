@@ -1,0 +1,8 @@
+{
+  "name": "Remix Ledgerwise",
+  "description": "Manage everyday expenses, evaluate whether purchases are worth it, and get tailored feedback on where to invest and where to cut back.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

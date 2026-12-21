@@ -1,0 +1,315 @@
+{
+  "entities": {
+    "BudgetSettings": {
+      "title": "BudgetSettings",
+      "description": "User preferences, currency, income target, savings goal, and per-category monthly budget caps.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "INR", "EUR", "GBP"]
+        },
+        "monthlyIncomeTarget": {
+          "type": "number"
+        },
+        "savingsTargetPct": {
+          "type": "number"
+        },
+        "categoryBudgets": {
+          "type": "object"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "currency", "monthlyIncomeTarget", "savingsTargetPct", "categoryBudgets", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A single everyday expense, income deposit, or investment contribution.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "amount": {
+          "type": "number"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["expense", "income", "investment"]
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Card", "UPI / Bank", "Cash", "Auto-pay"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["Good Purchase", "Essential Cost", "Pause & Review", "Money Spent"]
+        },
+        "feedbackNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "amount", "type", "category", "date", "paymentMethod", "createdAt", "updatedAt"]
+    },
+    "PurchaseEvaluation": {
+      "title": "PurchaseEvaluation",
+      "description": "Saved pre-purchase evaluation analyzing whether an item is worth buying or just money spent.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "item": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "amount": {
+          "type": "number"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "frequency": {
+          "type": "string",
+          "enum": ["One-time", "Daily", "Weekly", "Monthly"]
+        },
+        "usagePerYear": {
+          "type": "number"
+        },
+        "motivation": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["Good Purchase", "Essential Cost", "Pause & Review", "Money Spent"]
+        },
+        "allocationTag": {
+          "type": "string",
+          "enum": ["Build Value", "Necessity", "Trim", "Avoid"]
+        },
+        "headline": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "reasoning": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "betterAlternative": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "investmentIdea": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "waitingRuleDays": {
+          "type": "number"
+        },
+        "metrics": {
+          "type": "object"
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["bought", "skipped", "watching"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "item",
+        "amount",
+        "category",
+        "frequency",
+        "usagePerYear",
+        "verdict",
+        "allocationTag",
+        "headline",
+        "reasoning",
+        "betterAlternative",
+        "investmentIdea",
+        "waitingRuleDays",
+        "metrics",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InvestmentPlan": {
+      "title": "InvestmentPlan",
+      "description": "Recurring investment bucket tracked by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "bucket": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "monthlyAmount": {
+          "type": "number"
+        },
+        "currentBalance": {
+          "type": "number"
+        },
+        "targetBalance": {
+          "type": "number"
+        },
+        "annualReturnPct": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "bucket",
+        "monthlyAmount",
+        "currentBalance",
+        "targetBalance",
+        "annualReturnPct",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FeedbackReport": {
+      "title": "FeedbackReport",
+      "description": "Monthly expense audit and investment feedback generated for a specific month.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "monthKey": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$"
+        },
+        "headline": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "overallAssessment": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "whereToInvest": {
+          "type": "array"
+        },
+        "whereNotToSpend": {
+          "type": "array"
+        },
+        "goodPurchases": {
+          "type": "array"
+        },
+        "nextWeekAction": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "monthKey",
+        "headline",
+        "overallAssessment",
+        "whereToInvest",
+        "whereNotToSpend",
+        "goodPurchases",
+        "nextWeekAction",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BudgetSettings" },
+      "description": "Owner-isolated budget settings and currency preferences."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Owner-isolated everyday expenses, income deposits, and investments."
+    },
+    "/users/{userId}/evaluations/{evaluationId}": {
+      "schema": { "$ref": "#/entities/PurchaseEvaluation" },
+      "description": "Owner-isolated purchase worth-it evaluations and decisions."
+    },
+    "/users/{userId}/investmentPlans/{planId}": {
+      "schema": { "$ref": "#/entities/InvestmentPlan" },
+      "description": "Owner-isolated investment bucket targets and monthly contributions."
+    },
+    "/users/{userId}/feedbackReports/{monthKey}": {
+      "schema": { "$ref": "#/entities/FeedbackReport" },
+      "description": "Owner-isolated monthly investment and spending feedback reports."
+    }
+  }
+}

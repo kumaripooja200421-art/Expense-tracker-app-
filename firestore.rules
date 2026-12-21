@@ -1,0 +1,275 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isPositiveAmount(val) {
+      return val is number && val > 0 && val <= 100000000;
+    }
+
+    function isNonNegativeAmount(val) {
+      return val is number && val >= 0 && val <= 100000000;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidBudgetSettings(data) {
+      return data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.currency in ['USD', 'INR', 'EUR', 'GBP']
+        && isNonNegativeAmount(data.monthlyIncomeTarget)
+        && data.savingsTargetPct is number
+        && data.savingsTargetPct >= 0
+        && data.savingsTargetPct <= 95
+        && data.categoryBudgets is map
+        && data.categoryBudgets.size() <= 20
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 100
+        && isPositiveAmount(data.amount)
+        && data.type in ['expense', 'income', 'investment']
+        && data.category is string
+        && data.category.size() >= 1
+        && data.category.size() <= 60
+        && data.date is string
+        && data.date.size() == 10
+        && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.paymentMethod in ['Card', 'UPI / Bank', 'Cash', 'Auto-pay']
+        && isOptionalString(data, 'note', 260)
+        && (!('verdict' in data) || data.verdict in ['Good Purchase', 'Essential Cost', 'Pause & Review', 'Money Spent'])
+        && isOptionalString(data, 'feedbackNote', 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEvaluation(data) {
+      return data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.item is string
+        && data.item.size() >= 1
+        && data.item.size() <= 140
+        && isPositiveAmount(data.amount)
+        && data.category is string
+        && data.category.size() >= 1
+        && data.category.size() <= 60
+        && data.frequency in ['One-time', 'Daily', 'Weekly', 'Monthly']
+        && data.usagePerYear is number
+        && data.usagePerYear >= 1
+        && data.usagePerYear <= 1000
+        && isOptionalString(data, 'motivation', 400)
+        && data.verdict in ['Good Purchase', 'Essential Cost', 'Pause & Review', 'Money Spent']
+        && data.allocationTag in ['Build Value', 'Necessity', 'Trim', 'Avoid']
+        && data.headline is string
+        && data.headline.size() <= 200
+        && data.reasoning is string
+        && data.reasoning.size() <= 800
+        && data.betterAlternative is string
+        && data.betterAlternative.size() <= 400
+        && data.investmentIdea is string
+        && data.investmentIdea.size() <= 400
+        && data.waitingRuleDays is number
+        && data.waitingRuleDays >= 0
+        && data.waitingRuleDays <= 365
+        && data.metrics is map
+        && data.metrics.size() <= 10
+        && (!('decision' in data) || data.decision in ['bought', 'skipped', 'watching'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvestmentPlan(data) {
+      return data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 100
+        && data.bucket is string
+        && data.bucket.size() >= 1
+        && data.bucket.size() <= 60
+        && isNonNegativeAmount(data.monthlyAmount)
+        && isNonNegativeAmount(data.currentBalance)
+        && isNonNegativeAmount(data.targetBalance)
+        && data.annualReturnPct is number
+        && data.annualReturnPct >= 0
+        && data.annualReturnPct <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFeedbackReport(data) {
+      return data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.monthKey is string
+        && data.monthKey.size() == 7
+        && data.monthKey.matches('^\\d{4}-\\d{2}$')
+        && data.headline is string
+        && data.headline.size() <= 240
+        && data.overallAssessment is string
+        && data.overallAssessment.size() <= 1000
+        && data.whereToInvest is list
+        && data.whereToInvest.size() <= 10
+        && (data.whereToInvest.size() == 0 || data.whereToInvest[0] is map)
+        && data.whereNotToSpend is list
+        && data.whereNotToSpend.size() <= 10
+        && (data.whereNotToSpend.size() == 0 || data.whereNotToSpend[0] is map)
+        && data.goodPurchases is list
+        && data.goodPurchases.size() <= 10
+        && (data.goodPurchases.size() == 0 || data.goodPurchases[0] is map)
+        && data.nextWeekAction is string
+        && data.nextWeekAction.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    // --- Owner-Isolated User Collections ---
+    match /users/{userId} {
+      match /settings/{settingId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(settingId);
+        allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(settingId)
+          && incoming().keys().hasAll(['ownerId', 'currency', 'monthlyIncomeTarget', 'savingsTargetPct', 'categoryBudgets', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'currency', 'monthlyIncomeTarget', 'savingsTargetPct', 'categoryBudgets', 'updatedAt'])
+          && isValidBudgetSettings(incoming())
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(settingId)
+          && isValidBudgetSettings(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['currency', 'monthlyIncomeTarget', 'savingsTargetPct', 'categoryBudgets', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(settingId);
+      }
+
+      match /transactions/{transactionId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(transactionId);
+        allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(transactionId)
+          && incoming().keys().hasAll(['ownerId', 'title', 'amount', 'type', 'category', 'date', 'paymentMethod', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'title', 'amount', 'type', 'category', 'date', 'paymentMethod', 'note', 'verdict', 'feedbackNote', 'createdAt', 'updatedAt'])
+          && isValidTransaction(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(transactionId)
+          && isValidTransaction(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'amount', 'type', 'category', 'date', 'paymentMethod', 'note', 'verdict', 'feedbackNote', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(transactionId);
+      }
+
+      match /evaluations/{evaluationId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(evaluationId);
+        allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(evaluationId)
+          && incoming().keys().hasAll(['ownerId', 'item', 'amount', 'category', 'frequency', 'usagePerYear', 'verdict', 'allocationTag', 'headline', 'reasoning', 'betterAlternative', 'investmentIdea', 'waitingRuleDays', 'metrics', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'item', 'amount', 'category', 'frequency', 'usagePerYear', 'motivation', 'verdict', 'allocationTag', 'headline', 'reasoning', 'betterAlternative', 'investmentIdea', 'waitingRuleDays', 'metrics', 'decision', 'createdAt', 'updatedAt'])
+          && isValidEvaluation(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(evaluationId)
+          && isValidEvaluation(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['decision', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(evaluationId);
+      }
+
+      match /investmentPlans/{planId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(planId);
+        allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(planId)
+          && incoming().keys().hasAll(['ownerId', 'name', 'bucket', 'monthlyAmount', 'currentBalance', 'targetBalance', 'annualReturnPct', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'name', 'bucket', 'monthlyAmount', 'currentBalance', 'targetBalance', 'annualReturnPct', 'createdAt', 'updatedAt'])
+          && isValidInvestmentPlan(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(planId)
+          && isValidInvestmentPlan(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'bucket', 'monthlyAmount', 'currentBalance', 'targetBalance', 'annualReturnPct', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(planId);
+      }
+
+      match /feedbackReports/{monthKey} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(monthKey);
+        allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(monthKey)
+          && incoming().keys().hasAll(['ownerId', 'monthKey', 'headline', 'overallAssessment', 'whereToInvest', 'whereNotToSpend', 'goodPurchases', 'nextWeekAction', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'monthKey', 'headline', 'overallAssessment', 'whereToInvest', 'whereNotToSpend', 'goodPurchases', 'nextWeekAction', 'createdAt'])
+          && isValidFeedbackReport(incoming())
+          && incoming().monthKey == monthKey
+          && incoming().createdAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(monthKey)
+          && isValidFeedbackReport(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().monthKey == existing().monthKey
+          && incoming().createdAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['headline', 'overallAssessment', 'whereToInvest', 'whereNotToSpend', 'goodPurchases', 'nextWeekAction', 'createdAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(monthKey);
+      }
+    }
+  }
+}
