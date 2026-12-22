@@ -28,10 +28,10 @@ cd Expense-tracker-app
 Use code with caution.
 2. Install dependencies:bash
 ## npm install
-Use code with caution.
+
 3. Set up environment variables:
-## Create a .env file in the root directory based on .env.example and add your keys:env
+
 ## GEMINI_API_KEY=your_gemini_api_key
-Use code with caution.
+
 4. Start the development server:bash
 
