@@ -23,7 +23,7 @@ Key Features & Analytical Logic
 How to Run Locally
 
 1. Clone the repository:bash
- ## git clone https://github.com/durlavpoddar202421-art/Expense-tracker-app.git
+ ## git clone https://github.com/kumaripooja200421-art/Expense-tracker-app.git
 cd Expense-tracker-app
 Use code with caution.
 2. Install dependencies:bash
