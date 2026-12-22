@@ -34,5 +34,4 @@ Use code with caution.
 ## GEMINI_API_KEY=your_gemini_api_key
 Use code with caution.
 4. Start the development server:bash
-## npm run dev
-Use code with caution.
+
